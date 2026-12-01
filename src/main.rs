@@ -1,14 +1,12 @@
 pub mod day01;
-pub mod common;
 
 use clap::Parser;
 
 #[derive(clap::Parser)]
 struct Args {
     #[arg(short, long)]
-    day: u8
+    day: u8,
 }
-
 
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
