@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use itertools::Itertools;
 
 pub fn run() -> anyhow::Result<()> {
@@ -32,7 +34,7 @@ mod test {
 
     #[test]
     fn test_pt1_one_square() {
-        let expected = 0; // TODO: change
+        let expected = 1;
         assert_eq!(
             squares(
                 parse(
@@ -96,8 +98,8 @@ mod test {
     }
 
     #[test]
-    fn test_pt1_two_square() {
-        let expected = 0; // TODO: change
+    fn test_pt1_2_squares() {
+        let expected = 2;
         assert_eq!(
             squares(
                 parse(
@@ -162,8 +164,8 @@ mod test {
     }
 
     #[test]
-    fn test_pt1_five_squares() {
-        let expected = 0; // TODO: change
+    fn test_pt1_5_squares() {
+        let expected = 5;
         assert_eq!(
             squares(
                 parse(
@@ -183,7 +185,7 @@ mod test {
 
     #[test]
     fn test_pt1_30_squares() {
-        let expected = 0; // TODO: change
+        let expected = 30;
         assert_eq!(
             squares(
                 parse(
