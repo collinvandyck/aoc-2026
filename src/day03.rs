@@ -1,17 +1,74 @@
 #![allow(unused)]
 
 use itertools::Itertools;
+use std::collections::{HashMap, HashSet};
 
 pub fn run() -> anyhow::Result<()> {
     println!("pt1: {}", squares(parse(IN), false));
     Ok(())
 }
 
-struct Grid(Vec<char>);
+struct Grid {
+    tiles: Vec<Tile>,
+    dim: usize,
+}
+
+#[derive(Debug)]
+struct Tile {
+    row: usize,
+    col: usize,
+    ch: char,
+}
+
+impl Tile {
+    fn tree(&self) -> bool {
+        self.ch == '#'
+    }
+}
 
 impl Grid {
+    fn print(&self) {
+        for row in 0..self.dim {
+            for col in 0..self.dim {
+                print!("{}", self.get(row, col).ch);
+            }
+            println!();
+        }
+    }
+    fn parse(s: &str) -> Self {
+        let tiles = s
+            .trim()
+            .lines()
+            .enumerate()
+            .flat_map(|(row, line)| {
+                line.trim()
+                    .chars()
+                    .enumerate()
+                    .map(|(col, ch)| Tile { row, col, ch })
+                    .collect_vec()
+            })
+            .collect_vec();
+        let dim = tiles.len().isqrt();
+        Self { tiles, dim }
+    }
+    fn get(&self, row: usize, col: usize) -> &Tile {
+        self.tiles.get(row * self.dim + col).unwrap()
+    }
     fn squares(&self) -> usize {
-        0
+        self.tiles
+            .iter()
+            .filter(|t| t.tree() && t.row < self.dim - 1 && t.col < self.dim - 1)
+            .map(|t| {
+                (1..self.dim - t.row.max(t.col))
+                    .filter(|i| {
+                        let x = self.get(t.row + i, t.col);
+                        let y = self.get(t.row, t.col + i);
+                        let z = self.get(t.row + i, t.col + i);
+                        x.tree() && y.tree() && z.tree()
+                    })
+                    .count()
+            })
+            .sum()
     }
 }
 
@@ -20,12 +77,7 @@ fn squares(grid: Grid, pt2: bool) -> usize {
 }
 
 fn parse(s: &str) -> Grid {
-    Grid(
-        s.trim()
-            .chars()
-            .filter(|&ch| ch == '#' || ch == '.')
-            .collect_vec(),
-    )
+    Grid::parse(s)
 }
 
 #[cfg(test)]
@@ -33,7 +85,7 @@ mod test {
     use super::*;
 
     #[test]
-    fn test_pt1_one_square() {
+    fn test_pt1_01_square() {
         let expected = 1;
         assert_eq!(
             squares(
@@ -98,7 +150,7 @@ mod test {
     }
 
     #[test]
-    fn test_pt1_2_squares() {
+    fn test_pt1_02_squares() {
         let expected = 2;
         assert_eq!(
             squares(
@@ -164,7 +216,7 @@ mod test {
     }
 
     #[test]
-    fn test_pt1_5_squares() {
+    fn test_pt1_05_squares() {
         let expected = 5;
         assert_eq!(
             squares(
