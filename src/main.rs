@@ -1,5 +1,6 @@
 pub mod day01;
 pub mod day02;
+pub mod day03;
 
 use clap::Parser;
 
@@ -14,6 +15,7 @@ fn main() -> anyhow::Result<()> {
     match args.day {
         1 => day01::run(),
         2 => day02::run(),
+        3 => day03::run(),
         _ => anyhow::bail!("unknown day"),
     }
 }
