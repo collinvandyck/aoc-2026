@@ -1,10 +1,9 @@
 use itertools::Itertools;
 
-pub fn run() -> anyhow::Result<()> {
+pub fn run() {
     let program = parse(IN);
     println!("pt1: {}", distance(&program, false));
     println!("pt2: {}", distance(&program, true));
-    Ok(())
 }
 
 fn distance(program: &str, pt2: bool) -> usize {

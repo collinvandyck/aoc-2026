@@ -10,12 +10,12 @@ struct Args {
     day: u8,
 }
 
-fn main() -> anyhow::Result<()> {
+fn main() {
     let args = Args::parse();
     match args.day {
         1 => day01::run(),
         2 => day02::run(),
         3 => day03::run(),
-        _ => anyhow::bail!("unknown day"),
+        _ => {}
     }
 }

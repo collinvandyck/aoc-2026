@@ -1,9 +1,8 @@
 use itertools::Itertools;
 
-pub fn run() -> anyhow::Result<()> {
+pub fn run() {
     println!("pt1: {}", (Grid::parse(IN).squares(false)));
     println!("pt2: {}", (Grid::parse(IN).squares(true)));
-    Ok(())
 }
 
 struct Grid {

@@ -1,11 +1,10 @@
 use itertools::Itertools;
 use std::collections::HashMap;
 
-pub fn run() -> anyhow::Result<()> {
+pub fn run() {
     let nums = parse(IN);
     println!("pt1: {}", common_ids(&nums, 3, true));
     println!("pt2: {}", common_ids(&nums, 3, false));
-    Ok(())
 }
 
 fn common_ids(nums: &[u64], n: usize, most: bool) -> u64 {
