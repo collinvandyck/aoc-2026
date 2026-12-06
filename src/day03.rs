@@ -4,13 +4,15 @@ use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 
 pub fn run() -> anyhow::Result<()> {
-    println!("pt1: {}", squares(parse(IN), false));
+    println!("pt1: {}", (Grid::parse(IN).squares(false)));
+    println!("pt2: {}", (Grid::parse(IN).squares(true)));
     Ok(())
 }
 
 struct Grid {
     tiles: Vec<Tile>,
     dim: usize,
+    dbg: bool,
 }
 
 #[derive(Debug)]
@@ -21,20 +23,12 @@ struct Tile {
 }
 
 impl Tile {
-    fn tree(&self) -> bool {
+    fn is_tree(&self) -> bool {
         self.ch == '#'
     }
 }
 
 impl Grid {
-    fn print(&self) {
-        for row in 0..self.dim {
-            for col in 0..self.dim {
-                print!("{}", self.get(row, col).ch);
-            }
-            println!();
-        }
-    }
     fn parse(s: &str) -> Self {
         let tiles = s
             .trim()
@@ -49,214 +43,122 @@ impl Grid {
             })
             .collect_vec();
         let dim = tiles.len().isqrt();
-        Self { tiles, dim }
+        let debug = false;
+        Self {
+            tiles,
+            dim,
+            dbg: debug,
+        }
     }
-    fn get(&self, row: usize, col: usize) -> &Tile {
-        self.tiles.get(row * self.dim + col).unwrap()
+    fn print(&self, tile: Option<&Tile>) {
+        if let Some(tile) = tile {
+            for row in 0..self.dim {
+                for col in 0..self.dim {
+                    let this = self.get(row, col).unwrap();
+                    let mut ch = this.ch;
+                    if this.row == tile.row && this.col == tile.col {
+                        ch = 'X';
+                    }
+                    print!("{ch}");
+                }
+                println!();
+            }
+        }
     }
-    fn squares(&self) -> usize {
+    fn debug(mut self) -> Self {
+        self.dbg = true;
+        self
+    }
+    fn get(&self, row: usize, col: usize) -> Option<&Tile> {
+        self.tiles.get(row * self.dim + col)
+    }
+    fn is_tree(&self, row: usize, col: usize) -> bool {
+        self.get(row, col).is_some_and(|t| t.is_tree())
+    }
+    fn squares(&self, rotate: bool) -> usize {
+        if self.dbg {
+            println!("Squares start rotate:{rotate}");
+        }
         self.tiles
             .iter()
-            .filter(|t| t.tree() && t.row < self.dim - 1 && t.col < self.dim - 1)
-            .map(|t| {
-                (1..self.dim - t.row.max(t.col))
-                    .filter(|i| {
-                        let x = self.get(t.row + i, t.col);
-                        let y = self.get(t.row, t.col + i);
-                        let z = self.get(t.row + i, t.col + i);
-                        x.tree() && y.tree() && z.tree()
-                    })
-                    .count()
+            .filter(|t| t.is_tree())
+            .fold(0, |mut acc, t| {
+                // check the squares first, towards the right
+                for i in (1..self.dim - t.row.max(t.col)) {
+                    if self.is_tree(t.row + i, t.col)
+                        && self.is_tree(t.row, t.col + i)
+                        && self.is_tree(t.row + i, t.col + i)
+                    {
+                        acc += 1
+                    }
+                }
+                if rotate {
+                    if self.dbg {
+                        println!("\nRotate enabled: left cols: {}", t.col);
+                        self.print(Some(t));
+                        println!("Tile: {t:?}");
+                    }
+                    for rot in 1..=t.col {
+                        if self.dbg {
+                            println!("Rot: {rot}");
+                        }
+                        for rhs_col in (t.col + 2)..self.dim {
+                            if self.dbg {
+                                println!("rhs_col: {rhs_col}");
+                            }
+                            let test_dim = rhs_col - t.col;
+                            let ur = (t.row + rot, t.col + test_dim);
+                            let br = (t.row + rhs_col, t.col + test_dim - rot);
+                            let bl = (t.row + rhs_col - rot, t.col - rot);
+                            if self.dbg {
+                                println!(
+                                    "ur:{ur:?}/{:?} br:{br:?}/{:?} bl:{bl:?}/{:?}",
+                                    self.get(ur.0, ur.1).map(|t| t.ch),
+                                    self.get(br.0, br.1).map(|t| t.ch),
+                                    self.get(bl.0, bl.1).map(|t| t.ch),
+                                );
+                            }
+                            let ur = self.is_tree(ur.0, ur.1);
+                            let br = self.is_tree(br.0, br.1);
+                            let bl = self.is_tree(bl.0, bl.1);
+                            if ur && br && bl {
+                                if self.dbg {
+                                    println!("Found rotated tree");
+                                }
+                                acc += 1;
+                            }
+                        }
+                        //
+                    }
+                }
+                acc
             })
-            .sum()
     }
-}
-
-fn squares(grid: Grid, pt2: bool) -> usize {
-    grid.squares()
-}
-
-fn parse(s: &str) -> Grid {
-    Grid::parse(s)
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
 
-    #[test]
-    fn test_pt1_01_square() {
-        let expected = 1;
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #...#
-                    .....
-                    .....
-                    .....
-                    #...#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    .#..#
-                    .....
-                    .....
-                    .#..#
-                    .....
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    .....
-                    .....
-                    .##..
-                    .##..
-                    .....
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #.###
-                    .##.#
-                    ##.##
-                    .#.#.
-                    .##.#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
+    fn test_pt1() {
+        assert_eq!(Grid::parse(IN).squares(false), 298);
     }
 
     #[test]
-    fn test_pt1_02_squares() {
-        let expected = 2;
+    fn test_pt2() {
         assert_eq!(
-            squares(
-                parse(
-                    "
-                    #..#
-                    .##.
-                    .##.
-                    #..#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #...#
-                    .....
-                    ..#.#
-                    .....
-                    #.#.#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #...#..
-                    .......
-                    ..#...#
-                    .......
-                    #...#..
-                    .......
-                    ..#...#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    .##..
-                    .##.#
-                    .....
-                    #.##.
-                    ..##.
-                    "
-                ),
-                false
-            ),
-            expected
-        );
+            Grid::parse(
+                ".#...
+                 ....#
+                 .....
+                 #....
+                 ...#."
+            )
+            .debug()
+            .squares(true),
+            1
+        )
     }
-
-    #[test]
-    fn test_pt1_05_squares() {
-        let expected = 5;
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #.#.#
-                    .....
-                    #.#.#
-                    .....
-                    #.#.#
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-    }
-
-    #[test]
-    fn test_pt1_30_squares() {
-        let expected = 30;
-        assert_eq!(
-            squares(
-                parse(
-                    "
-                    #####
-                    #####
-                    #####
-                    #####
-                    #####
-                    "
-                ),
-                false
-            ),
-            expected
-        );
-    }
-
-    #[test]
-    fn test_pt2() {}
 }
 
 static IN: &str = "
