@@ -16,7 +16,7 @@ impl Grid {
         let tiles = s
             .trim()
             .lines()
-            .flat_map(|line| line.trim().chars().collect_vec())
+            .flat_map(|line| line.trim().chars())
             .collect_vec();
         let dim = tiles.len().isqrt();
         Self { tiles, dim }
