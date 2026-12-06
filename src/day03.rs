@@ -1,7 +1,4 @@
-#![allow(unused)]
-
 use itertools::Itertools;
-use std::collections::{HashMap, HashSet};
 
 pub fn run() -> anyhow::Result<()> {
     println!("pt1: {}", (Grid::parse(IN).squares(false)));
@@ -10,22 +7,8 @@ pub fn run() -> anyhow::Result<()> {
 }
 
 struct Grid {
-    tiles: Vec<Tile>,
+    tiles: Vec<char>,
     dim: usize,
-    dbg: bool,
-}
-
-#[derive(Debug)]
-struct Tile {
-    row: usize,
-    col: usize,
-    ch: char,
-}
-
-impl Tile {
-    fn is_tree(&self) -> bool {
-        self.ch == '#'
-    }
 }
 
 impl Grid {
@@ -33,106 +16,36 @@ impl Grid {
         let tiles = s
             .trim()
             .lines()
-            .enumerate()
-            .flat_map(|(row, line)| {
-                line.trim()
-                    .chars()
-                    .enumerate()
-                    .map(|(col, ch)| Tile { row, col, ch })
-                    .collect_vec()
-            })
+            .flat_map(|line| line.trim().chars().collect_vec())
             .collect_vec();
         let dim = tiles.len().isqrt();
-        let debug = false;
-        Self {
-            tiles,
-            dim,
-            dbg: debug,
-        }
+        Self { tiles, dim }
     }
-    fn print(&self, tile: Option<&Tile>) {
-        if let Some(tile) = tile {
-            for row in 0..self.dim {
-                for col in 0..self.dim {
-                    let this = self.get(row, col).unwrap();
-                    let mut ch = this.ch;
-                    if this.row == tile.row && this.col == tile.col {
-                        ch = 'X';
-                    }
-                    print!("{ch}");
-                }
-                println!();
-            }
-        }
-    }
-    fn debug(mut self) -> Self {
-        self.dbg = true;
-        self
-    }
-    fn get(&self, row: usize, col: usize) -> Option<&Tile> {
+    fn get(&self, row: usize, col: usize) -> Option<&char> {
         self.tiles.get(row * self.dim + col)
     }
-    fn is_tree(&self, row: usize, col: usize) -> bool {
-        self.get(row, col).is_some_and(|t| t.is_tree())
+    fn all_trees(&self, tups: [(usize, usize); 4]) -> bool {
+        tups.iter()
+            .all(|t| self.get(t.0, t.1).is_some_and(|&ch| ch == '#'))
     }
     fn squares(&self, rotate: bool) -> usize {
-        if self.dbg {
-            println!("Squares start rotate:{rotate}");
+        let mut res = 0;
+        for row in 0..(self.dim - 1) {
+            for col in 0..(self.dim - 1) {
+                for dim in 1..(self.dim - row.max(col)) {
+                    for rot in 0..rotate.then_some(dim).unwrap_or(1) {
+                        let ul = (row, col + rot);
+                        let ur = (row + rot, col + dim);
+                        let br = (row + dim, col + dim - rot);
+                        let bl = (row + dim - rot, col);
+                        if self.all_trees([ul, ur, br, bl]) {
+                            res += 1;
+                        }
+                    }
+                }
+            }
         }
-        self.tiles
-            .iter()
-            .filter(|t| t.is_tree())
-            .fold(0, |mut acc, t| {
-                // check the squares first, towards the right
-                for i in (1..self.dim - t.row.max(t.col)) {
-                    if self.is_tree(t.row + i, t.col)
-                        && self.is_tree(t.row, t.col + i)
-                        && self.is_tree(t.row + i, t.col + i)
-                    {
-                        acc += 1
-                    }
-                }
-                if rotate {
-                    if self.dbg {
-                        println!("\nRotate enabled: left cols: {}", t.col);
-                        self.print(Some(t));
-                        println!("Tile: {t:?}");
-                    }
-                    for rot in 1..=t.col {
-                        if self.dbg {
-                            println!("Rot: {rot}");
-                        }
-                        for rhs_col in (t.col + 2)..self.dim {
-                            if self.dbg {
-                                println!("rhs_col: {rhs_col}");
-                            }
-                            let test_dim = rhs_col - t.col;
-                            let ur = (t.row + rot, t.col + test_dim);
-                            let br = (t.row + rhs_col, t.col + test_dim - rot);
-                            let bl = (t.row + rhs_col - rot, t.col - rot);
-                            if self.dbg {
-                                println!(
-                                    "ur:{ur:?}/{:?} br:{br:?}/{:?} bl:{bl:?}/{:?}",
-                                    self.get(ur.0, ur.1).map(|t| t.ch),
-                                    self.get(br.0, br.1).map(|t| t.ch),
-                                    self.get(bl.0, bl.1).map(|t| t.ch),
-                                );
-                            }
-                            let ur = self.is_tree(ur.0, ur.1);
-                            let br = self.is_tree(br.0, br.1);
-                            let bl = self.is_tree(bl.0, bl.1);
-                            if ur && br && bl {
-                                if self.dbg {
-                                    println!("Found rotated tree");
-                                }
-                                acc += 1;
-                            }
-                        }
-                        //
-                    }
-                }
-                acc
-            })
+        res
     }
 }
 
@@ -140,24 +53,14 @@ impl Grid {
 mod test {
     use super::*;
 
+    #[test]
     fn test_pt1() {
         assert_eq!(Grid::parse(IN).squares(false), 298);
     }
 
     #[test]
     fn test_pt2() {
-        assert_eq!(
-            Grid::parse(
-                ".#...
-                 ....#
-                 .....
-                 #....
-                 ...#."
-            )
-            .debug()
-            .squares(true),
-            1
-        )
+        assert_eq!(Grid::parse(IN).squares(true), 1119);
     }
 }
 
